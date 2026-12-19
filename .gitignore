@@ -1,0 +1,8 @@
+build/*/assets/
+build/*/audio/
+build/*/final.mp4
+build/*/qa_sheet.jpg
+build/*/project.json
+__pycache__/
+*.pyc
+.venv/
