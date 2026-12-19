@@ -290,6 +290,8 @@ def render_project(manifest_path, output_mp4_path, qa_sheet_path=None):
             proc.stdin.write(frame.tobytes())
 
         proc.stdin.close()
+        # Already closed stdin; communicate() would try to flush it again.
+        proc.stdin = None
         _, err = proc.communicate()
         if proc.returncode != 0:
             raise RuntimeError(f"FFmpeg video encode failed: {err.decode('utf-8', errors='ignore')}")
