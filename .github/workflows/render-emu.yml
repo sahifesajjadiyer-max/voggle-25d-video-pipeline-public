@@ -1,0 +1,65 @@
+name: Render Emu War short
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_emu_project.py"
+      - "scripts/build_demo_project.py"
+      - "scripts/engine_25d.py"
+      - "scripts/render_project.py"
+      - ".github/workflows/render-emu.yml"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng libgl1 libsndfile1 fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Syntax check
+        run: python -m py_compile scripts/build_emu_project.py scripts/build_demo_project.py scripts/render_project.py scripts/engine_25d.py
+
+      - name: Build assets and render video
+        run: python scripts/build_emu_project.py --out build/emu --render
+
+      - name: Name the deliverables
+        run: cp build/emu/final.mp4 build/emu/The-Great-Emu-War.mp4
+
+      - name: Upload video and QA sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: emu-war-short
+          path: |
+            build/emu/The-Great-Emu-War.mp4
+            build/emu/qa_sheet.jpg
+            build/emu/project.json
+          if-no-files-found: error
+
+      - name: Publish downloadable MP4
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete emu-war --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create emu-war \
+            build/emu/The-Great-Emu-War.mp4 \
+            build/emu/qa_sheet.jpg \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "The Great Emu War" \
+            --notes "Rendered 1080x1920 short."
